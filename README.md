@@ -163,6 +163,17 @@ Un talent qui appartient à plusieurs unités d'une même branche est déclaré 
 
 Pour ajouter un talent, ajoutez une entrée dans la bonne génération ; pour ajouter un surnom, complétez `aliases` (ou `casedAliases` si c'est aussi un mot courant). Lancez ensuite `pnpm test`, puis vérifiez dans le texte que le nouveau nom ne trouve pas de fausses mentions (par exemple avec la recherche du site, qui elle ignore la casse). Un talent sans aucune mention n'apparaît pas sur le site.
 
+## 🧭 Référencement (SEO)
+
+Le site ne publie que des **métadonnées** : aucune copie supplémentaire du texte des transcriptions dans le HTML, les descriptions ou les données structurées. Les descriptions sont écrites à partir de ce que le site affiche déjà (titre du numéro, date de publication, nombre de pages, noms des talents cités), dans [`src/seo.ts`](src/seo.ts), testé dans [`src/seo.test.ts`](src/seo.test.ts).
+
+- **Adresse du site** : `site` dans [`astro.config.mjs`](astro.config.mjs) (`https://holonews-fr-reader.vercel.app`, la page d'accueil du repo GitHub). Elle sert aux URL canoniques, à Open Graph, au sitemap et au `robots.txt` : à changer si le site change de domaine.
+- **Chaque page** passe au [layout](src/layouts/Layout.astro) son titre, sa description et, au besoin, son chemin canonique, son type Open Graph, son image, sa date de publication, `noindex` et ses données structurées (JSON-LD, échappé pour qu'aucun titre ne puisse fermer la balise `<script>`). L'URL canonique n'a ni barre finale ni paramètres : `/issues/<id>?page=3&q=...` a pour canonique `/issues/<id>`.
+- **Numéros** : `og:type` `article` avec la date de publication, la couverture en `og:image` (carte Twitter `summary_large_image`), JSON-LD `PublicationIssue` (avec les talents cités) et `BreadcrumbList`.
+- **Talents** : description avec le nombre de pages et de numéros, `BreadcrumbList`. **Accueil** : `WebSite` avec une `SearchAction` vers `/search?q=`.
+- **Non indexées** : `/search` (`noindex, follow`) et la page 404 (`noindex`, sans canonique).
+- **Sitemap** : généré par l'intégration officielle [`@astrojs/sitemap`](https://docs.astro.build/en/guides/integrations-guide/sitemap/), configurée dans [`astro.config.mjs`](astro.config.mjs). Elle produit `/sitemap-index.xml` et `/sitemap-0.xml` à partir des pages construites : une nouvelle page y entre toute seule, et une page `noindex` doit être ajoutée à `NOINDEX_PATHS`. Les numéros portent leur date de publication en `<lastmod>`. [`/robots.txt`](src/pages/robots.txt.ts) pointe vers le sitemap et exclut `/search-index.json`.
+
 ## 🔊 Lecture à voix haute
 
 Dans les modes Mixte et Texte, la barre de la transcription propose de lire la page à voix haute (lecture, pause, arrêt et vitesse de 0,75× à 1,5×, mémorisée dans le navigateur). Tout passe par la synthèse vocale du navigateur ([Web Speech API](https://developer.mozilla.org/fr/docs/Web/API/SpeechSynthesis)) : pas de bibliothèque, pas de serveur. Les boutons n'apparaissent pas si le navigateur ne la propose pas.

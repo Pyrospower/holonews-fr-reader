@@ -3,6 +3,12 @@ import HighlightedText from "$lib/components/HighlightedText.svelte";
 import Layout from "$lib/layouts/Layout.astro";
 import { PAGE_PARAM } from "$lib/reader";
 import { QUERY_PARAM } from "$lib/search";
+import {
+  breadcrumbList,
+  formatDate,
+  plural,
+  talentDescription,
+} from "$lib/seo";
 import { getMentionIndex, type TalentMentions } from "$lib/talentMentions";
 
 export async function getStaticPaths() {
@@ -19,9 +25,6 @@ interface Props {
 
 const { talent, issues, pageCount } = Astro.props.mentions;
 
-const plural = (count: number, word: string) =>
-  `${count} ${word}${count > 1 ? "s" : ""}`;
-
 function readerUrl(issueId: string, page: number, query: string) {
   const params = new URLSearchParams({
     [PAGE_PARAM]: String(page),
@@ -30,16 +33,21 @@ function readerUrl(issueId: string, page: number, query: string) {
   return `/issues/${issueId}?${params}`;
 }
 
-function formatDate(date: Date) {
-  return date.toLocaleDateString("fr-FR", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
-}
+const description = talentDescription({
+  name: talent.name,
+  branch: talent.branch,
+  unit: talent.unit,
+  pageCount,
+  issueCount: issues.length,
+});
+const breadcrumbs = breadcrumbList(Astro.site!, [
+  ["Accueil", "/"],
+  ["Talents", "/talents"],
+  [talent.name, `/talents/${talent.slug}`],
+]);
 ---
 
-<Layout title={talent.name}>
+<Layout title={talent.name} description={description} jsonLd={[breadcrumbs]}>
   <div class="mx-auto max-w-3xl">
     <a
       href="/talents"

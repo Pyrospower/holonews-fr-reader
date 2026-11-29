@@ -21,6 +21,7 @@
   "dependencies": {
     "@astrojs/check": "^0.9.12",
     "@astrojs/mdx": "^8.1.6",
+    "@astrojs/sitemap": "^3.7.6",
     "@astrojs/svelte": "^9.1.6",
     "@internationalized/date": "^3.12.4",
     "@lucide/svelte": "^1.80.0",
