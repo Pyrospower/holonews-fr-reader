@@ -13,6 +13,7 @@ const navItems = [
   { name: "Accueil", href: "/" },
   { name: "Recherche", href: "/search" },
   { name: "Talents", href: "/talents" },
+  { name: "Favoris", href: "/favoris" },
   { name: "Numéro aléatoire", href: randomHref },
   { name: "À propos", href: "/about" },
 ];
@@ -41,7 +42,7 @@ const navItems = [
       <span class="font-bold md:text-2xl">HoloNews FR Reader</span>
     </a>
 
-    <nav aria-label="Principale" class="hidden md:block">
+    <nav aria-label="Principale" class="hidden lg:block">
       <ul class="flex space-x-4">
         {navItems.map((item) => (
           <li>
@@ -63,7 +64,7 @@ const navItems = [
       aria-controls="mobile-menu"
       aria-haspopup="true"
       aria-label="Menu principal"
-      class="menu-toggle -m-1.5 rounded-md p-1.5 hover:bg-primary-foreground/10 md:hidden"
+      class="menu-toggle -m-1.5 rounded-md p-1.5 hover:bg-primary-foreground/10 lg:hidden"
     >
       <svg
         xmlns="http://www.w3.org/2000/svg"
