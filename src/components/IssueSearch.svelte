@@ -12,6 +12,7 @@
     pages,
     active,
     currentPage,
+    shownPages = [currentPage],
     ongotopage,
     class: className,
   }: {
@@ -22,15 +23,22 @@
     // Whether the query has searchable words
     active: boolean;
     currentPage: number;
+    // Pages shown together with the current one (a spread in double page)
+    shownPages?: number[];
     ongotopage: (page: number) => void;
     class?: string;
   } = $props();
 
   let input = $state<HTMLInputElement | null>(null);
 
-  const previousPage = $derived(pages.findLast((page) => page < currentPage));
-  const nextPage = $derived(pages.find((page) => page > currentPage));
-  const position = $derived(pages.indexOf(currentPage) + 1);
+  const firstShown = $derived(shownPages[0] ?? currentPage);
+  const lastShown = $derived(shownPages.at(-1) ?? currentPage);
+  const previousPage = $derived(pages.findLast((page) => page < firstShown));
+  const nextPage = $derived(pages.find((page) => page > lastShown));
+  // Position of the first page found among the pages shown
+  const position = $derived(
+    pages.findIndex((page) => page >= firstShown && page <= lastShown) + 1,
+  );
 
   const status = $derived.by(() => {
     if (!active) return "";

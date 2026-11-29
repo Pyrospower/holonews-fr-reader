@@ -10,6 +10,7 @@
     voiceLanguageName,
   } from "$lib/speech";
   import type { SpeechControls } from "$lib/speechPlayer";
+  import { stickyTop } from "$lib/stickyTop";
   import { transcriptionText, type PageTranscription } from "$lib/transcriptions";
   import { cn } from "$lib/utils";
   import AArrowDownIcon from "@lucide/svelte/icons/a-arrow-down";
@@ -123,12 +124,11 @@
 
   // Brings the block being read into view when it is out of the visible
   // part of the text (the panel next to the image, or the window under the
-  // sticky header)
+  // sticky header and search)
   function followSpokenBlock(scroller: HTMLElement, index: number) {
     const block = scroller.querySelector(`[data-block="${index}"]`);
     if (!block) return;
-    const header = document.querySelector("header")?.getBoundingClientRect();
-    let top = Math.max(header?.bottom ?? 0, 0);
+    let top = stickyTop();
     let bottom = window.innerHeight;
     if (scroller.scrollHeight > scroller.clientHeight) {
       const area = scroller.getBoundingClientRect();

@@ -10,6 +10,7 @@
     highlight,
     matches = [],
     speaking,
+    onload,
   }: {
     src: string;
     alt: string;
@@ -20,6 +21,8 @@
     matches?: NonNullable<TranscriptionBlock["bbox"]>[];
     // Area of the transcription block being read aloud
     speaking?: TranscriptionBlock["bbox"];
+    // The image has loaded, or failed to (its size is then unknown)
+    onload?: (image: HTMLImageElement | null) => void;
   } = $props();
 
   // Keyed by URL so that changing page clears the error
@@ -48,7 +51,11 @@
       {src}
       {alt}
       class="block w-full object-cover"
-      onerror={() => (failedSrc = src)}
+      onload={(e) => onload?.(e.currentTarget)}
+      onerror={() => {
+        failedSrc = src;
+        onload?.(null);
+      }}
     />
     {#each matches as match, index (index)}
       <div
