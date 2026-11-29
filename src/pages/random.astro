@@ -1,0 +1,50 @@
+---
+import Layout from "$lib/layouts/Layout.astro";
+import { getCollection } from "astro:content";
+
+// The site is static: the issue is picked in the browser, from the ids
+// listed here at build time (see src/randomIssue.ts)
+const ids = (await getCollection("issues")).map((entry) => entry.id);
+---
+
+<Layout title="Numéro aléatoire">
+  <div
+    id="random-issue"
+    data-ids={JSON.stringify(ids)}
+    class="grid place-items-center gap-4 py-16 text-center"
+  >
+    <p id="random-pending" class="text-muted-foreground" aria-live="polite">
+      Choix d'un numéro au hasard…
+    </p>
+    <noscript>
+      <style>
+        #random-pending {
+          display: none;
+        }
+      </style>
+      <p class="max-w-md text-muted-foreground">
+        Le choix d'un numéro au hasard a besoin de JavaScript.
+      </p>
+      <a href="/" class="text-foreground underline underline-offset-4">
+        Voir la liste des numéros
+      </a>
+    </noscript>
+  </div>
+</Layout>
+
+<script>
+  import { FROM_PARAM, pickRandomIssue } from "$lib/randomIssue";
+
+  const container = document.getElementById("random-issue");
+  let ids: string[] = [];
+  try {
+    ids = JSON.parse(container?.dataset["ids"] ?? "[]") as string[];
+  } catch {
+    // Malformed list: fall back to the home page below
+  }
+  const from = new URLSearchParams(location.search).get(FROM_PARAM);
+  const id = pickRandomIssue(ids, from);
+  // Replace rather than navigate, so that going back does not land here
+  // again and pick another issue
+  location.replace(id ? `/issues/${encodeURIComponent(id)}` : "/");
+</script>
