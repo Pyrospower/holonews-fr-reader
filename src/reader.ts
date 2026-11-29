@@ -18,6 +18,8 @@ export const STORAGE_KEYS = {
   speechRate: "holonews-reader:speech-rate",
   // Page layout, see src/pageLayout.ts
   layout: "holonews-reader:layout",
+  // Selectable text over the page images, see src/textLayer.ts
+  textLayer: "holonews-reader:text-layer",
   // Last page read of each issue, see parseProgress. Also read by the home
   // page listing (src/components/IssueListing.astro).
   progress: "holonews-reader:progress",

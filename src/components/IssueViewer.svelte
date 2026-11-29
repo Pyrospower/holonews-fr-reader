@@ -56,6 +56,7 @@
   } from "$lib/speechPlayer";
   import { swipe, type SwipeDirection } from "$lib/swipe";
   import type { TalentLink } from "$lib/talentMentions";
+  import { DEFAULT_TEXT_LAYER, parseTextLayer } from "$lib/textLayer";
   import type { PageTranscription } from "$lib/transcriptions";
   import { cn } from "$lib/utils";
   import type { CollectionEntry } from "astro:content";
@@ -63,6 +64,7 @@
   import ChevronRightIcon from "@lucide/svelte/icons/chevron-right";
   import HistoryIcon from "@lucide/svelte/icons/history";
   import KeyboardIcon from "@lucide/svelte/icons/keyboard";
+  import ScanTextIcon from "@lucide/svelte/icons/scan-text";
   import Share2Icon from "@lucide/svelte/icons/share-2";
   import XIcon from "@lucide/svelte/icons/x";
   import { onDestroy, onMount, tick } from "svelte";
@@ -92,6 +94,8 @@
   let layout = $state<PageLayout>(DEFAULT_PAGE_LAYOUT);
   let viewportWidth = $state(0);
   let textSize = $state(DEFAULT_TEXT_SIZE);
+  // Selectable text over the page images, see src/textLayer.ts
+  let textLayer = $state(DEFAULT_TEXT_LAYER);
   // In Texte, page whose image was asked for because it has no transcription
   let imageShownFor = $state<number | null>(null);
   let hoveredBlock = $state<number | null>(null);
@@ -242,6 +246,20 @@
       setRate: setSpeechRate,
     };
   }
+  // Text layer over the image of `page`. Screen readers only get it when
+  // the transcription is not next to the image (Original, or an image shown
+  // instead of the text), so that they never hear the text twice.
+  function textLayerFor(page: number) {
+    const text = transcriptions[page];
+    if (!textLayer || !text || text.status === "unavailable") return undefined;
+    return { blocks: text.blocks, lang: text.lang, exposed: mode !== "mixed" };
+  }
+
+  function setTextLayer(value: boolean) {
+    textLayer = value;
+    writePreference(STORAGE_KEYS.textLayer, value ? "on" : "off");
+  }
+
   const highlight = $derived(
     DEV && hoveredBlock !== null
       ? transcription?.blocks[hoveredBlock]?.bbox
@@ -562,6 +580,7 @@
     mode = parseReadingMode(readPreference(STORAGE_KEYS.mode));
     layout = parsePageLayout(readPreference(STORAGE_KEYS.layout));
     textSize = parseTextSize(readPreference(STORAGE_KEYS.textSize));
+    textLayer = parseTextLayer(readPreference(STORAGE_KEYS.textLayer));
     speechRate = parseSpeechRate(readPreference(STORAGE_KEYS.speechRate));
 
     if ("speechSynthesis" in window && "SpeechSynthesisUtterance" in window) {
@@ -594,6 +613,7 @@
           class={spread.length > 1 ? "w-full" : "w-full sm:w-1/2"}
           matches={matchedAreasFor(page)}
           speaking={mode === "original" ? undefined : speakingAreaFor(page)}
+          text={textLayerFor(page)}
         />
       {/each}
     </Card.Content>
@@ -604,6 +624,16 @@
   <div class="mb-4 flex flex-wrap justify-center gap-x-3 gap-y-2">
     <ReadingModeSelector {mode} onchange={setMode} />
     <PageLayoutSelector layout={shownLayout} onchange={setLayout} />
+    <Button
+      variant={textLayer ? "default" : "outline"}
+      aria-pressed={textLayer}
+      onclick={() => setTextLayer(!textLayer)}
+      title="Texte sélectionnable sur l'image"
+    >
+      <ScanTextIcon aria-hidden="true" />
+      <span class="sr-only sm:not-sr-only">Texte sélectionnable</span>
+      <span class="sr-only">sur l'image</span>
+    </Button>
   </div>
 
   {#if issueHasTranscriptions}
@@ -646,6 +676,7 @@
         matchesFor={(page) => matchesByPage[page]}
         areasFor={matchedAreasFor}
         {speakingAreaFor}
+        {textLayerFor}
         {speechFor}
         onpagechange={handleScrolledTo}
         onvisiblechange={handleVisiblePages}
@@ -665,6 +696,7 @@
                 class="w-full"
                 matches={matchedAreasFor(page)}
                 speaking={speakingAreaFor(page)}
+                text={textLayerFor(page)}
               />
             {/each}
           </div>
@@ -692,6 +724,7 @@
             {highlight}
             matches={matchedAreasFor(currentPage)}
             speaking={speakingAreaFor(currentPage)}
+            text={textLayerFor(currentPage)}
           />
           <!-- On desktop, the text column takes the height of the image and
                scrolls on its own -->

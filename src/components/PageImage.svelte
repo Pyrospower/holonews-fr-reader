@@ -1,4 +1,5 @@
 <script lang="ts">
+  import TextLayer from "$lib/components/TextLayer.svelte";
   import type { TranscriptionBlock } from "$lib/transcriptions";
   import { cn } from "$lib/utils";
   import ImageOffIcon from "@lucide/svelte/icons/image-off";
@@ -10,6 +11,7 @@
     highlight,
     matches = [],
     speaking,
+    text,
     onload,
   }: {
     src: string;
@@ -21,6 +23,10 @@
     matches?: NonNullable<TranscriptionBlock["bbox"]>[];
     // Area of the transcription block being read aloud
     speaking?: TranscriptionBlock["bbox"];
+    // Transparent text over the image, to select it (TextLayer.svelte)
+    text?:
+      | { blocks: TranscriptionBlock[]; lang: string; exposed: boolean }
+      | undefined;
     // The image has loaded, or failed to (its size is then unknown)
     onload?: (image: HTMLImageElement | null) => void;
   } = $props();
@@ -57,6 +63,16 @@
         onload?.(null);
       }}
     />
+    {#if text}
+      <!-- Under the outlines, which let the pointer through -->
+      {#key src}
+        <TextLayer
+          blocks={text.blocks}
+          lang={text.lang}
+          exposed={text.exposed}
+        />
+      {/key}
+    {/if}
     {#each matches as match, index (index)}
       <div
         class="pointer-events-none absolute rounded-sm bg-yellow-300/20 outline-2 outline-offset-2 outline-yellow-500 dark:outline-yellow-400"
