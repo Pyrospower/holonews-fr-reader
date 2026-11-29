@@ -196,13 +196,35 @@ Ces règles sont dans [`src/reader.ts`](src/reader.ts), [`src/swipe.ts`](src/swi
 
 Ces règles (doubles pages, navigation, page la plus visible, compensation du défilement, transcription d'une double page) sont dans [`src/pageLayout.ts`](src/pageLayout.ts), testées dans [`src/pageLayout.test.ts`](src/pageLayout.test.ts).
 
+## 🖱 Texte sélectionnable sur l'image
+
+Le bouton « Texte sélectionnable » (à côté du mode de lecture, mémorisé dans le navigateur) pose sur chaque image de page une couche de texte transparente, comme dans une visionneuse PDF : on peut sélectionner le texte directement sur la page, le copier et le retrouver avec la recherche du navigateur (Ctrl+F), tout en voyant l'illustration d'origine. Elle fonctionne en Original et en Mixte, dans les trois dispositions ; en défilement continu, seules les pages chargées ont leur couche.
+
+- Chaque bloc de la transcription est placé dans son cadre (`bbox`) et son texte est ajusté pour le remplir : la taille de police est estimée à partir de la taille du cadre, de la longueur du texte et de ses retours à la ligne, puis affinée en mesurant le texte dans le navigateur. Les lignes sont réparties sur toute la hauteur du cadre ; un texte qui tient sur ses lignes est étiré à la largeur du cadre, un texte qui passe à la ligne est justifié. Les tailles sont relatives à la largeur de l'image (`cqw`) et réajustées quand elle change de taille.
+- La copie donne le texte de la transcription (le même que le panneau du mode Mixte), bloc par bloc dans l'ordre de lecture, séparés par une ligne vide.
+- La couche ne capte le pointeur que sur le texte : autour, l'image reste dessous (glisser l'image, clic droit). Un clic droit sur le texte sans sélection ouvre le menu de l'image (« Enregistrer l'image sous… ») ; sur une sélection, celui du texte (« Copier »). Les cadres de la recherche et de la lecture à voix haute restent visibles par-dessus sans gêner la sélection.
+- Sur écran tactile, un balayage rapide sur le texte change toujours de page ; un geste qui laisse du texte sélectionné (appui long puis poignées de sélection) ne change pas de page.
+- Accessibilité : en Original, les lecteurs d'écran lisent le texte de la couche après le texte alternatif de l'image (les titres restent des titres). En Mixte, la couche leur est cachée (`aria-hidden`) : la transcription est déjà à côté de l'image, elle serait lue deux fois.
+
+Elle est **désactivée par défaut** : sur les pages de texte courant, la sélection suit bien les lignes, mais elle reste approximative ailleurs, et elle change le comportement de l'image là où il y a du texte.
+
+### Limites connues
+
+- Les cadres sont ceux des paragraphes, sans position de ligne ni de mot : la sélection reste dans le bon cadre et le couvre, mais ne suit pas exactement les lettres, surtout pour les titres en police décorative, les couvertures, les tableaux et le texte posé sur les illustrations. Le texte incliné est sélectionné dans un cadre droit.
+- Les cadres des blocs ajoutés ou fusionnés à la relecture sont approximatifs ; les blocs sans cadre ne sont pas dans la couche.
+- Le glisser suit l'ordre des blocs dans le fichier (l'ordre de lecture), pas leur position : sur une mise en page en colonnes, glisser d'une colonne à l'autre sélectionne aussi les blocs intermédiaires.
+- Sur mobile, un appui long sur du texte le sélectionne au lieu d'ouvrir le menu de l'image ; en dehors du texte, rien ne change.
+- En Mixte, la recherche du navigateur (Ctrl+F) trouve chaque mot deux fois : sur l'image et dans la transcription.
+
+L'ajustement du texte, la sélection copiée et la préférence sont dans [`src/textLayer.ts`](src/textLayer.ts), testés dans [`src/textLayer.test.ts`](src/textLayer.test.ts) ; la couche elle-même dans [`src/components/TextLayer.svelte`](src/components/TextLayer.svelte).
+
 ## 🎨 Interface
 
 - **Page d'accueil** : Liste tous les articles avec aperçu et filtrage
 - **Pages d'articles** : Affichage complet de chaque numéro avec images
 - **Recherche** : Recherche dans le texte de toutes les pages, avec surlignage dans le lecteur
 - **Talents** : Les talents mentionnés dans les numéros, avec les pages qui les citent
-- **Modes de lecture** : Original (image seule), Mixte (image et transcription côte à côte) et Texte (transcription seule), avec copie du texte, taille de texte réglable et lecture à voix haute. Le mode, la disposition des pages et la taille sont mémorisés dans le navigateur, et la page courante est dans l'URL (`?page=N`)
+- **Modes de lecture** : Original (image seule), Mixte (image et transcription côte à côte) et Texte (transcription seule), avec copie du texte, taille de texte réglable, lecture à voix haute et texte sélectionnable sur l'image. Le mode, la disposition des pages et la taille sont mémorisés dans le navigateur, et la page courante est dans l'URL (`?page=N`)
 
 ## 🏷 Tags disponibles
 
