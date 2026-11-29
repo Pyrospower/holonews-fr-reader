@@ -185,6 +185,19 @@ Tout se passe dans le navigateur : rien n'est envoyé à un serveur, les donnée
 
 Ces règles sont dans [`src/reader.ts`](src/reader.ts), [`src/swipe.ts`](src/swipe.ts), [`src/preload.ts`](src/preload.ts) et [`src/randomIssue.ts`](src/randomIssue.ts), testées à côté.
 
+## ⭐ Favoris et collections
+
+Les favoris restent dans le navigateur (`localStorage`, clé `holonews-reader:favorites`) : pas de compte, pas de serveur.
+
+- **Dans le lecteur** : à côté de « Partager », le bouton « Favori » ajoute ou retire la page en cours de la collection « Favoris ». Sa flèche ouvre un menu pour enregistrer la page ou le numéro entier dans n'importe quelle collection, ou en créer une.
+- **Page [`/favoris`](src/pages/favoris.astro)** : les collections et leurs éléments, avec un lien vers le lecteur à la bonne page. On peut réordonner les éléments (boutons Monter / Descendre, utilisables au clavier), les retirer, renommer et supprimer les collections (« Favoris » est fixe). La page est générée vide et remplie dans le navigateur à partir des métadonnées des numéros fournies au build ; elle n'est pas indexée.
+- **Page d'accueil** : une étoile sur la couverture signale les numéros présents dans une collection.
+- **Export / import** : les favoris n'existant que dans ce navigateur, « Exporter » télécharge un fichier JSON qui sert de sauvegarde et permet de les retrouver ailleurs. « Importer » le relit en fusionnant (ajoute ce qui manque, les collections de même nom sont regroupées) ou en remplaçant. Un fichier invalide est refusé avec un message et ne change rien ; les éléments de numéros inconnus du site sont ignorés.
+- **Robustesse** : les données sont versionnées et relues avec les mêmes règles qu'un import ; une donnée illisible n'empêche rien de fonctionner (elle est copiée sous `holonews-reader:favorites:backup` avant d'être remplacée). Les noms de collection font au plus 60 caractères et doivent être uniques (sans tenir compte des majuscules ni des accents) ; 50 collections et 500 éléments par collection au plus. Si le stockage est désactivé ou plein (navigation privée, cookies bloqués), l'interface l'indique au lieu de faire semblant d'enregistrer.
+- **Plusieurs onglets** : chaque modification relit les données juste avant d'écrire, et les autres onglets ouverts se mettent à jour (événement `storage`).
+
+Les règles sont dans [`src/favorites.ts`](src/favorites.ts) et le stockage dans [`src/favoritesStorage.ts`](src/favoritesStorage.ts), testés dans [`src/favorites.test.ts`](src/favorites.test.ts).
+
 ## 🎨 Interface
 
 - **Page d'accueil** : Liste tous les articles avec aperçu et filtrage
