@@ -19,7 +19,7 @@
   } from "$lib/transcriptions";
   import { stickyHeights, stickyTop } from "$lib/stickyTop";
   import { cn } from "$lib/utils";
-  import { onMount, tick } from "svelte";
+  import { onMount, tick, type ComponentProps } from "svelte";
   import { SvelteSet } from "svelte/reactivity";
 
   // Continuous vertical scroll of the reader
@@ -42,6 +42,7 @@
     matchesFor,
     areasFor,
     speakingAreaFor,
+    textLayerFor,
     speechFor,
     onpagechange,
     onvisiblechange,
@@ -62,6 +63,10 @@
     areasFor: (page: number) => Area[];
     // Area of the block of a page being read aloud
     speakingAreaFor: (page: number) => TranscriptionBlock["bbox"];
+    // Selectable text over the image of a page, see TextLayer.svelte
+    textLayerFor: (
+      page: number,
+    ) => ComponentProps<typeof PageImage>["text"];
     speechFor: (page: number) => SpeechControls | undefined;
     // The page taking the most room on screen changed
     onpagechange: (page: number) => void;
@@ -326,6 +331,7 @@
         class="w-full"
         matches={areasFor(page)}
         speaking={speakingAreaFor(page)}
+        text={textLayerFor(page)}
         onload={(image) => recordRatio(page, image)}
       />
     {/if}

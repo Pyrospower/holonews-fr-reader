@@ -46,7 +46,7 @@
     variant: "mixed" | "text";
     onshoworiginal?: () => void;
     // Development aid, see IssueViewer.svelte
-    onblockhover?: (index: number | null) => void;
+    onblockhover?: ((index: number | null) => void) | undefined;
     // Search matches to highlight, per block (same order as the blocks)
     matches?: MatchRange[][] | undefined;
     // Read aloud, undefined when the browser can't
