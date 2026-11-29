@@ -25,6 +25,14 @@
     parseQuery,
     QUERY_PARAM,
   } from "$lib/search";
+  import { DEFAULT_SPEECH_RATE, parseSpeechRate } from "$lib/speech";
+  import {
+    IDLE_SPEECH,
+    SpeechPlayer,
+    type SpeechControls,
+    type SpeechState,
+  } from "$lib/speechPlayer";
+  import type { TalentLink } from "$lib/talentMentions";
   import type { PageTranscription } from "$lib/transcriptions";
   import type { CollectionEntry } from "astro:content";
   import ChevronLeftIcon from "@lucide/svelte/icons/chevron-left";
@@ -34,10 +42,14 @@
   let {
     issue,
     transcriptions,
+    talents = {},
   }: {
     issue: CollectionEntry<"issues">;
     // Keyed by 1-based page number. Pages without a transcription are missing.
     transcriptions: Record<number, PageTranscription>;
+    // Talents mentioned on each page, keyed by 1-based page number. Pages
+    // without any are missing.
+    talents?: Record<number, TalentLink[]>;
   } = $props();
 
   // Development aid: in Mixte, hovering a text block outlines its bbox on the
@@ -54,11 +66,16 @@
   let hoveredBlock = $state<number | null>(null);
   // Search in the issue, mirrored in ?q=
   let query = $state("");
+  // Read aloud, only when the browser has speechSynthesis (known once mounted)
+  let speechPlayer = $state<SpeechPlayer | null>(null);
+  let speechState = $state<SpeechState>(IDLE_SPEECH);
+  let speechRate = $state(DEFAULT_SPEECH_RATE);
 
   const maxPage = $derived(issue.data.images.length);
   const currentImage = $derived(issue.data.images[currentPage - 1] ?? "");
   const currentAlt = $derived(`Page ${currentPage} de ${issue.data.title}`);
   const transcription = $derived(transcriptions[currentPage]);
+  const pageTalents = $derived(talents[currentPage] ?? []);
   const issueHasTranscriptions = $derived(
     Object.keys(transcriptions).length > 0,
   );
@@ -77,6 +94,28 @@
     transcription?.blocks.flatMap((block, index) =>
       block.bbox && pageMatches?.[index]?.length ? [block.bbox] : [],
     ) ?? [],
+  );
+  const speakingArea = $derived(
+    speechState.block !== null
+      ? transcription?.blocks[speechState.block]?.bbox
+      : undefined,
+  );
+  // Commands of the transcription toolbar, undefined without speechSynthesis
+  const speech: SpeechControls | undefined = $derived(
+    speechPlayer
+      ? {
+          state: speechState,
+          rate: speechRate,
+          play: (from?: number) => {
+            if (!transcription) return;
+            speechPlayer?.play(transcription.blocks, transcription.lang, from);
+          },
+          pause: () => speechPlayer?.pause(),
+          resume: () => speechPlayer?.resume(),
+          stop: () => speechPlayer?.stop(),
+          setRate: setSpeechRate,
+        }
+      : undefined,
   );
   const highlight = $derived(
     DEV && hoveredBlock !== null
@@ -104,6 +143,8 @@
     if (page < 1 || page > maxPage || page === currentPage) return;
     currentPage = page;
     hoveredBlock = null;
+    // The reading belongs to the page
+    speechPlayer?.stop();
     syncUrl();
   }
 
@@ -127,13 +168,25 @@
     }
   }
 
-  onDestroy(() => clearTimeout(queryUrlTimeout));
+  onDestroy(() => {
+    clearTimeout(queryUrlTimeout);
+    speechPlayer?.destroy();
+  });
 
   function setMode(value: ReadingMode) {
     mode = value;
     imageShownFor = null;
     hoveredBlock = null;
+    // Original shows no text to follow along. Between Mixte and Texte the
+    // reading goes on.
+    if (value === "original") speechPlayer?.stop();
     writePreference(STORAGE_KEYS.mode, value);
+  }
+
+  function setSpeechRate(value: number) {
+    speechRate = value;
+    speechPlayer?.setRate(value);
+    writePreference(STORAGE_KEYS.speechRate, String(value));
   }
 
   function setTextSize(value: number) {
@@ -172,6 +225,16 @@
     }
     mode = parseReadingMode(readPreference(STORAGE_KEYS.mode));
     textSize = parseTextSize(readPreference(STORAGE_KEYS.textSize));
+    speechRate = parseSpeechRate(readPreference(STORAGE_KEYS.speechRate));
+
+    if ("speechSynthesis" in window && "SpeechSynthesisUtterance" in window) {
+      speechPlayer = new SpeechPlayer(
+        window.speechSynthesis,
+        (text) => new SpeechSynthesisUtterance(text),
+        (state) => (speechState = state),
+      );
+      speechPlayer.setRate(speechRate);
+    }
 
     // Shows the viewer, hidden before hydration when the restored state
     // differs from the prerendered one (see src/pages/issues/[...id].astro)
@@ -222,6 +285,7 @@
           class="w-full"
           {highlight}
           matches={matchedAreas}
+          speaking={speakingArea}
         />
         <!-- On desktop, the text column takes the height of the image and
              scrolls on its own -->
@@ -235,6 +299,7 @@
             variant="mixed"
             onblockhover={DEV ? (index) => (hoveredBlock = index) : undefined}
             matches={pageMatches}
+            {speech}
             class="md:absolute md:inset-0"
           />
         </div>
@@ -256,6 +321,7 @@
           ontextsizechange={setTextSize}
           variant="text"
           matches={pageMatches}
+          {speech}
           onshoworiginal={() => (imageShownFor = currentPage)}
         />
       </Card.Content>
@@ -283,6 +349,29 @@
       <span class="sr-only">Page suivante</span>
     </Button>
   </div>
+
+  {#if pageTalents.length > 0}
+    <section
+      aria-labelledby="page-talents"
+      class="mb-6 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 px-4"
+    >
+      <h2 id="page-talents" class="text-sm text-muted-foreground">
+        Talents sur cette page :
+      </h2>
+      <ul class="flex flex-wrap justify-center gap-2">
+        {#each pageTalents as talent (talent.slug)}
+          <li>
+            <a
+              href={`/talents/${talent.slug}`}
+              class="inline-flex h-7 items-center rounded-full border border-border bg-background px-3 text-sm font-medium transition-colors outline-none hover:bg-muted focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:border-input dark:bg-input/30 dark:hover:bg-input/50"
+            >
+              {talent.name}
+            </a>
+          </li>
+        {/each}
+      </ul>
+    </section>
+  {/if}
 
   <Card.Root>
     <Card.Content class="p-4">
@@ -320,4 +409,7 @@
   </Card.Root>
 </div>
 
-<svelte:window onkeydown={handleKeydown} />
+<svelte:window
+  onkeydown={handleKeydown}
+  onpagehide={() => speechPlayer?.stop()}
+/>
