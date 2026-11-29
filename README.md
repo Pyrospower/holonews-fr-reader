@@ -170,7 +170,7 @@ Le site ne publie que des **métadonnées** : aucune copie supplémentaire du te
 - **Numéros** : `og:type` `article` avec la date de publication, la couverture en `og:image` (carte Twitter `summary_large_image`), JSON-LD `PublicationIssue` (avec les talents cités) et `BreadcrumbList`.
 - **Talents** : description avec le nombre de pages et de numéros, `BreadcrumbList`. **Accueil** : `WebSite` avec une `SearchAction` vers `/search?q=`.
 - **Non indexées** : `/search` (`noindex, follow`) et la page 404 (`noindex`, sans canonique).
-- **Sitemap** : [`/sitemap.xml`](src/pages/sitemap.xml.ts) est généré à partir des collections, avec la date de publication en `<lastmod>` pour les numéros (et la date du dernier numéro concerné pour l'accueil et les talents). Une nouvelle page indexable doit être ajoutée à `STATIC_PAGES`. [`/robots.txt`](src/pages/robots.txt.ts) pointe vers le sitemap et exclut `/search-index.json`.
+- **Sitemap** : généré par l'intégration officielle [`@astrojs/sitemap`](https://docs.astro.build/en/guides/integrations-guide/sitemap/), configurée dans [`astro.config.mjs`](astro.config.mjs). Elle produit `/sitemap-index.xml` et `/sitemap-0.xml` à partir des pages construites : une nouvelle page y entre toute seule, et une page `noindex` doit être ajoutée à `NOINDEX_PATHS`. Les numéros portent leur date de publication en `<lastmod>`. [`/robots.txt`](src/pages/robots.txt.ts) pointe vers le sitemap et exclut `/search-index.json`.
 
 ## 🔊 Lecture à voix haute
 

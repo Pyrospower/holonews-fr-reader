@@ -9,7 +9,7 @@ export const GET: APIRoute = ({ site }) => {
     "Allow: /",
     "Disallow: /search-index.json",
     "",
-    `Sitemap: ${new URL("/sitemap.xml", site).href}`,
+    `Sitemap: ${new URL("/sitemap-index.xml", site).href}`,
     "",
   ].join("\n");
   return new Response(body, {
