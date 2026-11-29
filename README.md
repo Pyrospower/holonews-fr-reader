@@ -134,11 +134,51 @@ puis relancez la page : une page `auto` est régénérée automatiquement si son
 - L'ordre de lecture suit les colonnes (de gauche à droite, de haut en bas) : sur les mises en page en zigzag ou en grille, il peut différer de l'ordre voulu.
 - Le texte japonais et le texte dans les illustrations sont ignorés ou filtrés.
 
+## 🔍 Recherche
+
+La page [`/search`](src/pages/search.astro) cherche dans le texte de toutes les pages transcrites. Tout se passe dans le navigateur : pas de serveur, pas de base de données.
+
+- Au build, Astro génère [`/search-index.json`](src/pages/search-index.json.ts) : une entrée par page transcrite (numéro, titre, date, page, texte), sans les pages `unavailable`. Le fichier est téléchargé uniquement en ouvrant la page de recherche, qui construit alors l'index avec [MiniSearch](https://github.com/lucaong/minisearch).
+- La recherche ignore les accents et les majuscules (`ecole` trouve « École », `coeur` trouve « cœur »), cherche le début des mots pendant la frappe, exige tous les mots de la requête et tolère une faute de frappe dans les mots de 5 lettres ou plus (deux à partir de 8), en classant les correspondances exactes en premier.
+- La requête est dans l'URL (`/search?q=...`) et chaque résultat ouvre le lecteur sur la bonne page (`/issues/<id>?page=N&q=...`). Le lecteur surligne alors les mots trouvés dans la transcription, encadre les blocs correspondants sur l'image et propose un champ « Rechercher dans ce numéro » pour passer d'une page trouvée à l'autre (Entrée / Maj+Entrée).
+
+Les règles de recherche et de surlignage sont dans [`src/search.ts`](src/search.ts), testées dans [`src/search.test.ts`](src/search.test.ts).
+
+## 🎤 Talents
+
+La page [`/talents`](src/pages/talents/index.astro) liste les talents cités dans les transcriptions, par branche et par génération, et chaque talent a sa page (`/talents/<slug>`) avec un extrait de chaque page qui le mentionne. Le lecteur affiche aussi, sous chaque page, les talents qu'elle mentionne.
+
+Les mentions sont repérées **au build**, sans IA : on cherche dans le texte les noms d'un dictionnaire versionné, [`src/data/talents.json`](src/data/talents.json). Le code ([`src/talents.ts`](src/talents.ts), testé dans [`src/talents.test.ts`](src/talents.test.ts)) ne part pas dans le navigateur : les pages reçoivent seulement le résultat.
+
+Pour chaque talent, le dictionnaire donne :
+
+- `slug` : l'identifiant stable utilisé dans l'URL, à ne pas changer ;
+- `name` : le nom affiché, aussi cherché dans le texte ;
+- `aliases` : les autres noms (prénom, surnoms, autres orthographes), cherchés sans tenir compte des majuscules ni des accents (`Pekora` trouve « Pékora » et « PEKORA ») ;
+- `casedAliases` : les noms qui sont aussi des mots courants ou d'autres noms (`Reine`, `Marine`, `Lui`, `Ame`, `Noel`…), cherchés seulement avec la même casse et les mêmes accents, ou tout en majuscules (`Reine` trouve « REINE » mais pas « reine », `Ame` ne trouve pas « âme »).
+
+Un nom n'est trouvé que comme mot entier (`Mel` ne trouve pas « Melfissa »), y compris après une élision ou avant un possessif (« l'Iroha », « Ina's »). La liste `ignore` contient des expressions qui contiennent un nom sans parler du talent (titres de chansons comme « Kira Kira », « Reine des Erreurs ») : elles sont écartées avant la recherche des noms.
+
+Pour ajouter un talent, ajoutez une entrée dans la bonne génération ; pour ajouter un surnom, complétez `aliases` (ou `casedAliases` si c'est aussi un mot courant). Lancez ensuite `pnpm test`, puis vérifiez dans le texte que le nouveau nom ne trouve pas de fausses mentions (par exemple avec la recherche du site, qui elle ignore la casse). Un talent sans aucune mention n'apparaît pas sur le site.
+
+## 🔊 Lecture à voix haute
+
+Dans les modes Mixte et Texte, la barre de la transcription propose de lire la page à voix haute (lecture, pause, arrêt et vitesse de 0,75× à 1,5×, mémorisée dans le navigateur). Tout passe par la synthèse vocale du navigateur ([Web Speech API](https://developer.mozilla.org/fr/docs/Web/API/SpeechSynthesis)) : pas de bibliothèque, pas de serveur. Les boutons n'apparaissent pas si le navigateur ne la propose pas.
+
+- Les blocs sont lus dans l'ordre, découpés en morceaux d'au plus 200 caractères aux fins de phrase (certains navigateurs coupent ou bloquent sur les textes longs). Les emoji et symboles décoratifs, puces et séparateurs ne sont pas lus.
+- La voix suit la langue de la page (`lang` de la transcription : `fr-FR` ou `en-US`), en préférant une voix installée sur l'appareil. S'il n'y en a aucune pour cette langue, la page est lue avec la voix par défaut et le lecteur le signale.
+- Le bloc lu est encadré dans le texte (et sur l'image en mode Mixte), et ramené à l'écran s'il en sort. Pendant la lecture, cliquer sur un bloc reprend la lecture à partir de lui (sauf si le clic termine une sélection de texte).
+- La lecture s'arrête en changeant de page, en passant en mode Original ou en quittant la page ; elle continue en passant de Mixte à Texte. La pause arrête la phrase en cours et la reprise la relit depuis son début, ce qui évite les blocages de Chrome après une longue pause.
+
+Le découpage, le nettoyage du texte et le choix de la voix sont dans [`src/speech.ts`](src/speech.ts), le lecteur dans [`src/speechPlayer.ts`](src/speechPlayer.ts), tous deux testés.
+
 ## 🎨 Interface
 
 - **Page d'accueil** : Liste tous les articles avec aperçu et filtrage
 - **Pages d'articles** : Affichage complet de chaque numéro avec images
-- **Modes de lecture** : Original (image seule), Mixte (image et transcription côte à côte) et Texte (transcription seule), avec copie du texte et taille de texte réglable. Le mode et la taille sont mémorisés dans le navigateur, et la page courante est dans l'URL (`?page=N`)
+- **Recherche** : Recherche dans le texte de toutes les pages, avec surlignage dans le lecteur
+- **Talents** : Les talents mentionnés dans les numéros, avec les pages qui les citent
+- **Modes de lecture** : Original (image seule), Mixte (image et transcription côte à côte) et Texte (transcription seule), avec copie du texte, taille de texte réglable et lecture à voix haute. Le mode et la taille sont mémorisés dans le navigateur, et la page courante est dans l'URL (`?page=N`)
 
 ## 🏷 Tags disponibles
 
