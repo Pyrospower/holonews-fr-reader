@@ -16,6 +16,8 @@ export const STORAGE_KEYS = {
   mode: "holonews-reader:mode",
   textSize: "holonews-reader:text-size",
   speechRate: "holonews-reader:speech-rate",
+  // Page layout, see src/pageLayout.ts
+  layout: "holonews-reader:layout",
   // Last page read of each issue, see parseProgress. Also read by the home
   // page listing (src/components/IssueListing.astro).
   progress: "holonews-reader:progress",

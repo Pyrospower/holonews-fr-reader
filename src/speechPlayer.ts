@@ -72,6 +72,7 @@ export class SpeechPlayer {
   #synth: Synthesis;
   #createUtterance: (text: string) => Utterance;
   #onchange: (state: SpeechState) => void;
+  #onfinish: (() => void) | undefined;
   #state: SpeechState = IDLE_SPEECH;
   #voices: SpeechSynthesisVoice[] = [];
   #queue: SpeechChunk[] = [];
@@ -92,10 +93,14 @@ export class SpeechPlayer {
     synth: Synthesis,
     createUtterance: (text: string) => Utterance,
     onchange: (state: SpeechState) => void,
+    // Called when a reading ends after its last block, not when it is
+    // stopped or fails
+    onfinish?: () => void,
   ) {
     this.#synth = synth;
     this.#createUtterance = createUtterance;
     this.#onchange = onchange;
+    this.#onfinish = onfinish;
     this.#loadVoices();
     // Voices load asynchronously in some browsers
     synth.addEventListener("voiceschanged", this.#loadVoices);
@@ -188,7 +193,9 @@ export class SpeechPlayer {
   #speak() {
     const chunk = this.#queue[this.#position];
     if (!chunk) {
+      const finished = this.#queue.length > 0;
       this.stop();
+      if (finished) this.#onfinish?.();
       return;
     }
     const generation = ++this.#generation;
