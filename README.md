@@ -181,9 +181,20 @@ Tout se passe dans le navigateur : rien n'est envoyé à un serveur, les donnée
 - **Numéro aléatoire** : la page statique [`/random`](src/pages/random.astro) choisit un numéro dans le navigateur et y redirige, en évitant le numéro d'où l'on vient (`?from=`).
 - **Raccourcis** : flèches gauche et droite, Début et Fin pour la première et la dernière page, `?` pour l'aide. Ils sont ignorés dans un champ de texte et avec Ctrl, Alt ou Cmd.
 - **Écran tactile** : un balayage horizontal sur la page change de page. Il est ignoré s'il est trop lent, trop vertical, à plusieurs doigts, depuis le bord de l'écran, quand la page est zoomée ou quand du texte est sélectionné ; rien n'empêche le défilement ni le zoom.
-- **Préchargement** : les images des pages suivante et précédente sont préchargées (même URL que le lecteur, donc servies par le cache), sauf en mode Texte, en mode économie de données ou en 2G.
+- **Préchargement** : les images des pages suivante et précédente (ou des doubles pages suivante et précédente) sont préchargées (même URL que le lecteur, donc servies par le cache), sauf en mode Texte, en mode économie de données ou en 2G.
 
 Ces règles sont dans [`src/reader.ts`](src/reader.ts), [`src/swipe.ts`](src/swipe.ts), [`src/preload.ts`](src/preload.ts) et [`src/randomIssue.ts`](src/randomIssue.ts), testées à côté.
+
+## 📖 Disposition des pages
+
+À côté du mode de lecture, le lecteur propose trois dispositions, mémorisées dans le navigateur : **page par page** (par défaut), **double page** et **défilement continu**. Mode de lecture et disposition se combinent librement.
+
+- **Double page** (écrans d'au moins 1024 px) : deux pages côte à côte comme un magazine ouvert. La couverture est seule, puis les pages vont par deux (2–3, 4–5…) et une dernière page sans vis-à-vis reste seule. Les boutons, les flèches, Début et Fin, le balayage et la navigation rapide avancent d'une double page ; `?page=N` désigne toujours une vraie page, et `?page=5` ouvre la double page 4–5. En Mixte, les deux images sont côte à côte et leurs transcriptions se suivent dessous, chacune précédée de « Page N » ; en Texte, les deux transcriptions se suivent. La lecture à voix haute lit les deux pages et encadre le bloc lu sur la bonne image. Sur un écran plus étroit, le lecteur repasse en page par page sans oublier la préférence.
+- **Défilement continu** : toutes les pages l'une sous l'autre. La page la plus visible devient la page courante : elle est dans l'URL (mise à jour au plus toutes les 300 ms, sans nouvelle entrée dans l'historique), mémorisée pour la reprise de lecture et utilisée par le partage et par la recherche dans le numéro, qui reste visible sous l'en-tête. Les boutons, les flèches, Début et Fin et la navigation rapide font défiler jusqu'à la page voulue (sans animation si l'appareil demande de réduire les animations) ; le balayage est désactivé. En Mixte, chaque page a son image à côté de sa transcription, et l'image reste visible le long d'un texte long ; en Texte, les transcriptions se suivent. Chaque page affiche ses propres talents.
+- **Pas de saut de mise en page** : en défilement continu, les images ne sont chargées qu'à l'approche de l'écran (et retirées quand elles en sont loin) et leur place est réservée avec les proportions habituelles des pages (1600 × 2304). Si une image a d'autres proportions, la page en cours de lecture ne bouge pas : le défilement compense la différence.
+- **Lecture à voix haute en défilement continu** : chaque page a ses commandes. À la fin d'une page, la lecture continue avec la page suivante qui a une transcription, ramenée à l'écran ; elle s'arrête dès que la page lue sort de l'écran.
+
+Ces règles (doubles pages, navigation, page la plus visible, compensation du défilement, transcription d'une double page) sont dans [`src/pageLayout.ts`](src/pageLayout.ts), testées dans [`src/pageLayout.test.ts`](src/pageLayout.test.ts).
 
 ## 🎨 Interface
 
@@ -191,7 +202,7 @@ Ces règles sont dans [`src/reader.ts`](src/reader.ts), [`src/swipe.ts`](src/swi
 - **Pages d'articles** : Affichage complet de chaque numéro avec images
 - **Recherche** : Recherche dans le texte de toutes les pages, avec surlignage dans le lecteur
 - **Talents** : Les talents mentionnés dans les numéros, avec les pages qui les citent
-- **Modes de lecture** : Original (image seule), Mixte (image et transcription côte à côte) et Texte (transcription seule), avec copie du texte, taille de texte réglable et lecture à voix haute. Le mode et la taille sont mémorisés dans le navigateur, et la page courante est dans l'URL (`?page=N`)
+- **Modes de lecture** : Original (image seule), Mixte (image et transcription côte à côte) et Texte (transcription seule), avec copie du texte, taille de texte réglable et lecture à voix haute. Le mode, la disposition des pages et la taille sont mémorisés dans le navigateur, et la page courante est dans l'URL (`?page=N`)
 
 ## 🏷 Tags disponibles
 

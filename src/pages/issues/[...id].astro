@@ -57,22 +57,26 @@ const { entry, transcriptions, talents } = Astro.props;
       </time>
     </div>
     <!--
-      The viewer is prerendered on page 1 in Original mode, without a search.
-      When the URL or the stored reading mode asks for something else, hide it
-      until it has hydrated with the right state instead of flashing the
-      default one. The animation shows it anyway if hydration never happens.
+      The viewer is prerendered on page 1 in Original mode and single page,
+      without a search. When the URL or the stored reading mode or page layout
+      asks for something else, hide it until it has hydrated with the right
+      state instead of flashing the default one. The animation shows it anyway
+      if hydration never happens.
     -->
     <script
       is:inline
       define:vars={{
         modeKey: STORAGE_KEYS.mode,
+        pageLayoutKey: STORAGE_KEYS.layout,
         pageParam: PAGE_PARAM,
         queryParam: QUERY_PARAM,
       }}
     >
       let mode = null;
+      let layout = null;
       try {
         mode = localStorage.getItem(modeKey);
+        layout = localStorage.getItem(pageLayoutKey);
       } catch {
         // Storage unavailable: default mode
       }
@@ -80,6 +84,7 @@ const { entry, transcriptions, talents } = Astro.props;
       const page = params.get(pageParam);
       if (
         (mode && mode !== "original") ||
+        (layout && layout !== "single") ||
         (page && page !== "1") ||
         params.get(queryParam)
       ) {

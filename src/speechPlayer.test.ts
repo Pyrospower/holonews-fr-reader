@@ -13,7 +13,10 @@ interface FakeUtterance extends Utterance {
 
 // In-memory speechSynthesis: records what is spoken, and lets the test end
 // utterances or make them fail. cancel() fires "interrupted" like Chrome.
-function setup(voices: Partial<SpeechSynthesisVoice>[] = []) {
+function setup(
+  voices: Partial<SpeechSynthesisVoice>[] = [],
+  onfinish?: () => void,
+) {
   const spoken: FakeUtterance[] = [];
   let current: FakeUtterance | null = null;
   const listeners = new Set<() => void>();
@@ -55,6 +58,7 @@ function setup(voices: Partial<SpeechSynthesisVoice>[] = []) {
         onerror: null,
       }) as FakeUtterance,
     (state) => states.push(state),
+    onfinish,
   );
   const end = () => {
     const utterance = current;
@@ -104,6 +108,23 @@ describe("SpeechPlayer", () => {
     ]);
     expect(spoken[0]?.lang).toBe("fr-FR");
     expect(player.state).toMatchObject({ status: "idle", block: null });
+  });
+
+  test("reports the end of a reading, not a stop nor a failure", () => {
+    let finished = 0;
+    const { player, end, fail } = setup([], () => finished++);
+    player.play(blocks, "fr");
+    end();
+    end();
+    expect(finished).toBe(0);
+    end();
+    expect(finished).toBe(1);
+    expect(player.state.status).toBe("idle");
+    player.play(blocks, "fr");
+    player.stop();
+    player.play(blocks, "fr");
+    fail("synthesis-failed");
+    expect(finished).toBe(1);
   });
 
   test("starts from a block", () => {
