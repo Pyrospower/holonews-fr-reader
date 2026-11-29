@@ -1,12 +1,21 @@
 ---
+import { FROM_PARAM, issueIdFromPath, RANDOM_PATH } from "$lib/randomIssue";
+
+const currentPath = Astro.url.pathname.replace(/\/+$/, "") || "/";
+
+// From an issue, the random pick avoids landing on it again
+const currentIssue = issueIdFromPath(currentPath);
+const randomHref = currentIssue
+  ? `${RANDOM_PATH}?${new URLSearchParams({ [FROM_PARAM]: currentIssue })}`
+  : RANDOM_PATH;
+
 const navItems = [
   { name: "Accueil", href: "/" },
   { name: "Recherche", href: "/search" },
   { name: "Talents", href: "/talents" },
+  { name: "Numéro aléatoire", href: randomHref },
   { name: "À propos", href: "/about" },
 ];
-
-const currentPath = Astro.url.pathname.replace(/\/+$/, "") || "/";
 ---
 
 <header class="sticky top-0 z-30 w-full bg-primary text-primary-foreground shadow-md">

@@ -174,6 +174,19 @@ Dans les modes Mixte et Texte, la barre de la transcription propose de lire la p
 
 Le découpage, le nettoyage du texte et le choix de la voix sont dans [`src/speech.ts`](src/speech.ts), le lecteur dans [`src/speechPlayer.ts`](src/speechPlayer.ts), tous deux testés.
 
+## 🧭 Navigation dans le lecteur
+
+Tout se passe dans le navigateur : rien n'est envoyé à un serveur, les données restent dans le `localStorage`.
+
+- **Reprise de lecture** : la dernière page lue de chaque numéro est mémorisée. En rouvrant un numéro sans `?page`, le lecteur reste sur la première page et propose, dans un bandeau en bas de l'écran, de reprendre là où la lecture s'était arrêtée (plutôt que d'y sauter : un lien vers un numéro partagé par quelqu'un d'autre doit s'ouvrir au début). Un `?page=N` explicite ou un lien de recherche (`?q=`) passent toujours avant. La page d'accueil indique les numéros commencés (« Page 7 sur 20 »).
+- **Partager une page** : le bouton « Partager » donne le lien de la page courante (avec `?page=N`, sans la recherche), par la feuille de partage du système quand elle existe, sinon en le copiant ; si la copie est impossible, le lien s'affiche pour être copié à la main.
+- **Numéro aléatoire** : la page statique [`/random`](src/pages/random.astro) choisit un numéro dans le navigateur et y redirige, en évitant le numéro d'où l'on vient (`?from=`).
+- **Raccourcis** : flèches gauche et droite, Début et Fin pour la première et la dernière page, `?` pour l'aide. Ils sont ignorés dans un champ de texte et avec Ctrl, Alt ou Cmd.
+- **Écran tactile** : un balayage horizontal sur la page change de page. Il est ignoré s'il est trop lent, trop vertical, à plusieurs doigts, depuis le bord de l'écran, quand la page est zoomée ou quand du texte est sélectionné ; rien n'empêche le défilement ni le zoom.
+- **Préchargement** : les images des pages suivante et précédente sont préchargées (même URL que le lecteur, donc servies par le cache), sauf en mode Texte, en mode économie de données ou en 2G.
+
+Ces règles sont dans [`src/reader.ts`](src/reader.ts), [`src/swipe.ts`](src/swipe.ts), [`src/preload.ts`](src/preload.ts) et [`src/randomIssue.ts`](src/randomIssue.ts), testées à côté.
+
 ## 🎨 Interface
 
 - **Page d'accueil** : Liste tous les articles avec aperçu et filtrage

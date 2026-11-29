@@ -16,6 +16,9 @@ export const STORAGE_KEYS = {
   mode: "holonews-reader:mode",
   textSize: "holonews-reader:text-size",
   speechRate: "holonews-reader:speech-rate",
+  // Last page read of each issue, see parseProgress. Also read by the home
+  // page listing (src/components/IssueListing.astro).
+  progress: "holonews-reader:progress",
 } as const;
 
 export const PAGE_PARAM = "page";
@@ -83,4 +86,104 @@ export function isEditableTarget(target: EventTarget | null) {
     target.isContentEditable ||
     ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)
   );
+}
+
+// Reading progress: the last page read of each issue, stored as one JSON
+// object keyed by issue id: { "<issue-id>": { "page": 7, "at": <ms> } }.
+export type ReadingProgress = Record<string, { page: number; at: number }>;
+
+// Enough for every issue of the archive, while bounding the stored size
+export const MAX_PROGRESS_ENTRIES = 200;
+
+// Reads the stored progress, dropping anything malformed (hand-edited
+// storage, older formats) rather than failing.
+export function parseProgress(value: string | null): ReadingProgress {
+  if (value === null) return {};
+  let data: unknown;
+  try {
+    data = JSON.parse(value);
+  } catch {
+    return {};
+  }
+  if (typeof data !== "object" || data === null || Array.isArray(data)) {
+    return {};
+  }
+  const progress: ReadingProgress = {};
+  for (const [id, entry] of Object.entries(data)) {
+    if (typeof entry !== "object" || entry === null) continue;
+    const { page, at } = entry as Record<string, unknown>;
+    if (!Number.isInteger(page) || (page as number) < 1) continue;
+    progress[id] = {
+      page: page as number,
+      at: typeof at === "number" && Number.isFinite(at) ? at : 0,
+    };
+  }
+  return progress;
+}
+
+// Returns the progress with `page` recorded as the last page read of
+// `issueId`, keeping only the most recently read issues.
+export function recordProgress(
+  progress: ReadingProgress,
+  issueId: string,
+  page: number,
+  now: number,
+): ReadingProgress {
+  const entries = Object.entries({ ...progress, [issueId]: { page, at: now } })
+    .sort(([, a], [, b]) => b.at - a.at)
+    .slice(0, MAX_PROGRESS_ENTRIES);
+  return Object.fromEntries(entries);
+}
+
+// The page to offer to resume `issueId` at, null when there is nothing worth
+// resuming (never opened, stopped on the first page, or no longer a page of
+// the issue).
+export function resumablePage(
+  progress: ReadingProgress,
+  issueId: string,
+  pageCount: number,
+) {
+  const page = progress[issueId]?.page;
+  return page !== undefined && page > 1 && page <= pageCount ? page : null;
+}
+
+// Short description of the progress in an issue for the home page listing,
+// null when the issue has not been started.
+export function progressLabel(page: number | undefined, pageCount: number) {
+  if (page === undefined || page <= 1 || page > pageCount) return null;
+  return page === pageCount
+    ? "Lu jusqu'à la dernière page"
+    : `Page ${page} sur ${pageCount}`;
+}
+
+// URL to share for `page` of the issue open at `href`: the page is kept but
+// not the search, which belongs to the person who searched.
+export function pageShareUrl(href: string, page: number, queryParam = "q") {
+  const url = new URL(href);
+  url.searchParams.delete(queryParam);
+  url.searchParams.set(PAGE_PARAM, String(page));
+  url.hash = "";
+  return url.toString();
+}
+
+// Page the reader goes to for a key press, null when the key is not a
+// navigation shortcut. The caller filters out modified keys and keys typed
+// in fields.
+export function pageForKey(
+  key: string,
+  currentPage: number,
+  pageCount: number,
+) {
+  switch (key) {
+    case "ArrowLeft":
+      return Math.max(currentPage - 1, 1);
+    case "ArrowRight":
+      return Math.min(currentPage + 1, pageCount);
+    case "Home":
+      return 1;
+    case "End":
+      return pageCount;
+    default:
+      return null;
+  }
 }
