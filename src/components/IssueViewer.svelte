@@ -1,5 +1,6 @@
 <script lang="ts">
   import { copyText } from "$lib/clipboard";
+  import FavoriteButton from "$lib/components/FavoriteButton.svelte";
   import PageImage from "$lib/components/PageImage.svelte";
   import IssueSearch from "$lib/components/IssueSearch.svelte";
   import ReadingModeSelector from "$lib/components/ReadingModeSelector.svelte";
@@ -479,6 +480,7 @@
     <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
       <span class="tabular-nums">Page {currentPage} sur {maxPage}</span>
       <div class="flex gap-1">
+        <FavoriteButton issueId={issue.id} page={currentPage} />
         <div class="relative">
           <Button
             variant="outline"
