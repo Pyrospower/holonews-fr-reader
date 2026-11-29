@@ -1,0 +1,70 @@
+---
+import FavoritesPage from "$lib/components/FavoritesPage.svelte";
+import type { IssueSummary } from "$lib/favorites";
+import Layout from "$lib/layouts/Layout.astro";
+import { getImage } from "astro:assets";
+import { getCollection } from "astro:content";
+
+// The favorites only exist in the browser: the page is a static shell, and
+// the issues are listed here with what it shows of them (see
+// src/components/FavoritesPage.svelte)
+const entries = (await getCollection("issues")).sort((a, b) =>
+  a.data.date > b.data.date ? -1 : 1,
+);
+
+const issues: IssueSummary[] = await Promise.all(
+  entries.map(async (entry) => {
+    const cover = entry.data.images[0] ?? "";
+    // A small thumbnail of the cover. GIFs are not transformed (see the home
+    // page listing) and are only loaded when the issue is in a collection.
+    const thumbnail =
+      cover && !cover.endsWith(".gif")
+        ? (
+            await getImage({
+              src: cover,
+              inferSize: true,
+              width: 96,
+              format: "webp",
+            })
+          ).src
+        : cover;
+    return {
+      id: entry.id,
+      title: entry.data.title,
+      date: entry.data.date.toISOString(),
+      dateLabel: entry.data.date.toLocaleDateString("fr-FR", {
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+      }),
+      cover: thumbnail,
+      pageCount: entry.data.images.length,
+    };
+  }),
+);
+---
+
+<Layout title="Mes favoris">
+  <!-- Personal page, its content only exists in the browser -->
+  <meta name="robots" content="noindex" />
+  <div class="mx-auto max-w-3xl">
+    <h1 class="mb-2 text-3xl font-bold md:text-4xl">Mes favoris</h1>
+    <p class="mb-8 text-muted-foreground">
+      Les pages et numéros que vous avez gardés, rangés dans vos collections.
+    </p>
+    <noscript>
+      <style>
+        #favorites-app {
+          display: none;
+        }
+      </style>
+      <p class="rounded-xl border p-4 text-muted-foreground">
+        Les favoris sont enregistrés dans votre navigateur et ont besoin de
+        JavaScript pour s'afficher.
+      </p>
+    </noscript>
+    <div id="favorites-app">
+      <FavoritesPage client:load issues={issues} />
+    </div>
+  </div>
+</Layout>
