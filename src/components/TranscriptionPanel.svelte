@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { copyText } from "$lib/clipboard";
   import HighlightedText from "$lib/components/HighlightedText.svelte";
   import { Button } from "$lib/components/ui/button";
   import { TEXT_SIZES } from "$lib/reader";
@@ -77,32 +78,11 @@
 
   onDestroy(() => clearTimeout(copyTimeout));
 
-  // navigator.clipboard only exists in secure contexts (not on a LAN address
-  // during development, for instance)
-  function copyWithSelection(text: string) {
-    const textarea = document.createElement("textarea");
-    textarea.value = text;
-    textarea.setAttribute("readonly", "");
-    textarea.style.position = "fixed";
-    textarea.style.opacity = "0";
-    document.body.append(textarea);
-    textarea.select();
-    try {
-      return document.execCommand("copy");
-    } finally {
-      textarea.remove();
-    }
-  }
-
   async function copy() {
     if (!transcription || !readable) return;
     const text = transcriptionText(transcription);
     try {
-      if (navigator.clipboard) {
-        await navigator.clipboard.writeText(text);
-      } else if (!copyWithSelection(text)) {
-        throw new Error("Copy command refused");
-      }
+      await copyText(text);
       setCopyState("copied");
     } catch {
       setCopyState("failed");
