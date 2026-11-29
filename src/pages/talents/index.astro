@@ -4,9 +4,6 @@ import { getMentionIndex } from "$lib/talentMentions";
 import { TALENT_DICTIONARY } from "$lib/talents";
 
 const { talents } = await getMentionIndex();
-const pageCounts = new Map(
-  talents.map(({ talent, pageCount }) => [talent.slug, pageCount]),
-);
 
 // Branches and units of the dictionary, without the talents never mentioned
 const branches = TALENT_DICTIONARY.branches
@@ -15,10 +12,10 @@ const branches = TALENT_DICTIONARY.branches
     units: branch.units
       .map((unit) => ({
         name: unit.name,
-        talents: unit.talents.flatMap(({ slug, name }) => {
-          const count = pageCounts.get(slug);
-          return count ? [{ slug, name, count }] : [];
-        }),
+        talents: talents.filter(
+          ({ talent }) =>
+            talent.branch === branch.name && talent.units.includes(unit.name),
+        ),
       }))
       .filter((unit) => unit.talents.length > 0),
   }))
@@ -50,7 +47,7 @@ const plural = (count: number, word: string) =>
           <div class="mb-6">
             <h3 class="mb-3 text-lg font-medium">{unit.name}</h3>
             <ul class="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
-              {unit.talents.map((talent) => (
+              {unit.talents.map(({ talent, pageCount }) => (
                 <li>
                   <a
                     href={`/talents/${talent.slug}`}
@@ -60,7 +57,7 @@ const plural = (count: number, word: string) =>
                       {talent.name}
                     </span>
                     <span class="shrink-0 text-sm text-muted-foreground tabular-nums">
-                      {plural(talent.count, "page")}
+                      {plural(pageCount, "page")}
                     </span>
                   </a>
                 </li>

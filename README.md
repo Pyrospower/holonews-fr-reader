@@ -159,6 +159,8 @@ Pour chaque talent, le dictionnaire donne :
 
 Un nom n'est trouvé que comme mot entier (`Mel` ne trouve pas « Melfissa »), y compris après une élision ou avant un possessif (« l'Iroha », « Ina's »). La liste `ignore` contient des expressions qui contiennent un nom sans parler du talent (titres de chansons comme « Kira Kira », « Reine des Erreurs ») : elles sont écartées avant la recherche des noms.
 
+Un talent qui appartient à plusieurs unités d'une même branche est déclaré dans sa première unité, avec les autres dans `additionalUnits` (Shirakami Fubuki : Génération 1 et hololive GAMERS). Il apparaît alors dans chacune de ces unités sur la page des talents.
+
 Pour ajouter un talent, ajoutez une entrée dans la bonne génération ; pour ajouter un surnom, complétez `aliases` (ou `casedAliases` si c'est aussi un mot courant). Lancez ensuite `pnpm test`, puis vérifiez dans le texte que le nouveau nom ne trouve pas de fausses mentions (par exemple avec la recherche du site, qui elle ignore la casse). Un talent sans aucune mention n'apparaît pas sur le site.
 
 ## 🔊 Lecture à voix haute

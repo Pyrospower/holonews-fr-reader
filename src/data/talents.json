@@ -66,6 +66,7 @@
             {
               "slug": "shirakami-fubuki",
               "name": "Shirakami Fubuki",
+              "additionalUnits": ["hololive GAMERS"],
               "aliases": ["Fubuki"],
               "casedAliases": []
             },

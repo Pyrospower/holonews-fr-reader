@@ -18,6 +18,8 @@ export interface TalentEntry {
   slug: string;
   // Display name, also matched like `aliases`
   name: string;
+  // Other units within the same branch
+  additionalUnits?: string[];
   // Other names, matched ignoring case and accents
   aliases: string[];
   // Names that are also ordinary words or names ("Reine", "Marine", "Ame"),
@@ -50,7 +52,7 @@ export interface Talent {
   slug: string;
   name: string;
   branch: string;
-  unit: string;
+  units: string[];
 }
 
 export interface TalentMention extends MatchRange {
@@ -63,11 +65,11 @@ export const TALENT_DICTIONARY: TalentDictionary = dictionary;
 export function listTalents(source: TalentDictionary): Talent[] {
   return source.branches.flatMap((branch) =>
     branch.units.flatMap((unit) =>
-      unit.talents.map(({ slug, name }) => ({
+      unit.talents.map(({ slug, name, additionalUnits = [] }) => ({
         slug,
         name,
         branch: branch.name,
-        unit: unit.name,
+        units: [unit.name, ...additionalUnits],
       })),
     ),
   );
