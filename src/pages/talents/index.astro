@@ -1,5 +1,6 @@
 ---
 import Layout from "$lib/layouts/Layout.astro";
+import { breadcrumbList } from "$lib/seo";
 import { getMentionIndex } from "$lib/talentMentions";
 import { TALENT_DICTIONARY } from "$lib/talents";
 
@@ -28,7 +29,16 @@ const plural = (count: number, word: string) =>
   `${count} ${word}${count > 1 ? "s" : ""}`;
 ---
 
-<Layout title="Talents">
+<Layout
+  title="Talents"
+  description={`Les ${talents.length} talents cités dans les numéros d'HoloNews traduits en français, par branche et par génération, avec le nombre de pages qui les mentionnent.`}
+  jsonLd={[
+    breadcrumbList(Astro.site!, [
+      ["Accueil", "/"],
+      ["Talents", "/talents"],
+    ]),
+  ]}
+>
   <div class="mx-auto max-w-5xl">
     <h1 class="mb-4 text-3xl font-bold md:text-4xl">Talents</h1>
     <p class="mb-8 max-w-3xl leading-relaxed text-muted-foreground">

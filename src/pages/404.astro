@@ -3,7 +3,12 @@ import { Button } from "$lib/components/ui/button";
 import Layout from "$lib/layouts/Layout.astro";
 ---
 
-<Layout title="Erreur 404">
+<Layout
+  title="Erreur 404"
+  description="Cette page n'existe pas sur HoloNews FR Reader."
+  canonical={false}
+  noindex
+>
   <div class="grid place-items-center">
     <h1 class="mb-4 text-6xl font-bold">404</h1>
     <p class="mb-8 max-w-md text-center text-muted-foreground">

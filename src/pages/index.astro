@@ -1,13 +1,35 @@
 ---
 import IssueListing from "$lib/components/IssueListing.astro";
 import Layout from "$lib/layouts/Layout.astro";
+import { SITE_NAME } from "$lib/seo";
 import { getCollection } from "astro:content";
 
 const issues = (await getCollection("issues")).sort((a, b) =>
   a.data.date > b.data.date ? -1 : 1,
 );
+
+const site = Astro.site!;
+const webSite = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: SITE_NAME,
+  url: new URL("/", site).href,
+  inLanguage: "fr",
+  potentialAction: {
+    "@type": "SearchAction",
+    target: {
+      "@type": "EntryPoint",
+      urlTemplate: `${new URL("/search", site).href}?q={search_term_string}`,
+    },
+    "query-input": "required name=search_term_string",
+  },
+};
 ---
 
-<Layout title="Home">
+<Layout
+  title="Les numéros d'HoloNews en français"
+  description={`Les ${issues.length} numéros d'HoloNews, le journal de fans sur l'actualité d'hololive, traduits en français : à lire en ligne, avec une recherche dans le texte et un index des talents.`}
+  jsonLd={[webSite]}
+>
   <IssueListing issues={issues} />
 </Layout>

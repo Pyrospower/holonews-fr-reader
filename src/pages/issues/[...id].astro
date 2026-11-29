@@ -3,6 +3,7 @@ import IssueViewer from "$lib/components/IssueViewer.svelte";
 import Layout from "$lib/layouts/Layout.astro";
 import { PAGE_PARAM, STORAGE_KEYS } from "$lib/reader";
 import { QUERY_PARAM } from "$lib/search";
+import { breadcrumbList, issueDescription, issueTalents } from "$lib/seo";
 import { getMentionIndex } from "$lib/talentMentions";
 import type { PageTranscription } from "$lib/transcriptions";
 import { getCollection } from "astro:content";
@@ -37,9 +38,55 @@ export async function getStaticPaths() {
 }
 
 const { entry, transcriptions, talents } = Astro.props;
+
+const site = Astro.site!;
+const path = `/issues/${entry.id}`;
+const url = new URL(path, site).href;
+const cover = entry.data.images[0];
+const image = cover
+  ? { url: cover, alt: `Couverture de ${entry.data.title}` }
+  : undefined;
+const mentioned = issueTalents(talents);
+const description = issueDescription({
+  date: entry.data.date,
+  pageCount: entry.data.images.length,
+  talentNames: mentioned.map((talent) => talent.name),
+});
+const publicationIssue = {
+  "@context": "https://schema.org",
+  "@type": "PublicationIssue",
+  name: entry.data.title,
+  url,
+  datePublished: entry.data.date.toISOString(),
+  inLanguage: "fr",
+  description,
+  ...(cover && { image: cover }),
+  isPartOf: { "@type": "Periodical", name: "HoloNews" },
+  // The original post on Reddit
+  sameAs: entry.data.link,
+  ...(mentioned.length > 0 && {
+    mentions: mentioned.map((talent) => ({
+      "@type": "Person",
+      name: talent.name,
+      url: new URL(`/talents/${talent.slug}`, site).href,
+    })),
+  }),
+};
+const breadcrumbs = breadcrumbList(site, [
+  ["Accueil", "/"],
+  [entry.data.title, path],
+]);
 ---
 
-<Layout title={entry.data.title}>
+<Layout
+  title={entry.data.title}
+  description={description}
+  path={path}
+  ogType="article"
+  image={image}
+  publishedTime={entry.data.date}
+  jsonLd={[publicationIssue, breadcrumbs]}
+>
   <article class="prose mx-auto max-w-4xl">
     <h1 class="mb-4 text-2xl font-bold sm:text-4xl">{entry.data.title}</h1>
     <div class="mb-6 text-muted-foreground">
