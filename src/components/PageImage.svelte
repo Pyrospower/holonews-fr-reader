@@ -51,7 +51,7 @@
       {src}
       {alt}
       class="block w-full object-cover"
-      onload={(e) => onload?.(e.currentTarget)}
+      onload={(e) => onload?.(e.currentTarget as HTMLImageElement)}
       onerror={() => {
         failedSrc = src;
         onload?.(null);
