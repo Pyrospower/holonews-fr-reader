@@ -64,7 +64,7 @@ function formatDate(date: Date) {
     </a>
     <h1 class="mb-2 text-3xl font-bold md:text-4xl">{talent.name}</h1>
     <p class="mb-2 text-muted-foreground">
-      {talent.branch} · {talent.unit}
+      {talent.branch} · {talent.units.join(" · ")}
     </p>
     <p class="mb-8 font-medium">
       Mentions : {plural(pageCount, "page")} dans{" "}
